@@ -9,6 +9,7 @@ the idea shows up in the code.
 - [Step 1c: responsive images](#step-1c-responsive-images)
 - [Step 1d: portfolio grid and filters](#step-1d-portfolio-grid-and-filters)
 - [Step 1e: SEO and deploying](#step-1e-seo-and-deploying)
+- [Step 3: launch on the custom domain](#step-3-launch-on-the-custom-domain)
 
 ---
 
@@ -609,3 +610,78 @@ history if needed.
 `npm run preview` is a small local server (`scripts/preview/`) that serves the build with GitHub
 Pages' rules (the base path, `404.html` with a 404 status, folders served by their `index.html`),
 so problems show up before deploying rather than after.
+
+---
+
+## Step 3: launch on the custom domain
+
+### How a domain finds a website: DNS records
+
+To open jewelrybyjs.com, a browser first looks the name up in DNS, a public directory, to find which
+server to contact. The domain's DNS host (Cloudflare here) holds a list of records, and each type
+answers a different question:
+
+- **`A` / `AAAA`**: "what is the server's address?", as IPv4 (`185.199.108.153`) or IPv6
+  (`2606:50c0:8000::153`). GitHub Pages gives four of each. Browsers use any of them, so one server
+  being down doesn't take the site down.
+- **`CNAME`**: "this name is an alias for another name". `www.jewelrybyjs.com` → `jon-slva.github.io`,
+  whose addresses are then used. DNS doesn't allow a CNAME on the domain's root (`@`), which is why
+  the root gets A/AAAA records and `www` gets a CNAME.
+- **`MX`**: where email for the domain is delivered. It's separate from the website records, so the
+  site can move to GitHub while email stays with GoDaddy.
+- **`TXT`**: free text, mostly used to prove to a service that you own the domain (GitHub's domain
+  verification, Google Search Console) or for email anti-spam settings.
+
+### The `CNAME` file and the custom domain setting
+
+This is a file, not the DNS record of the same name. GitHub's servers receive the requests for every
+Pages site on the same few addresses, and read which domain the browser asked for to decide which
+repo's site to serve. When you enter a custom domain in the repo's Pages settings, GitHub records it
+as a file called `CNAME` at the top of the published branch.
+
+`npm run deploy` replaces the whole `gh-pages` branch, so the build writes that file itself
+(`cnameFile()` in `scripts/postbuild/files.ts`), and only for a build at the root of a custom
+domain. That build is plain `npm run build` with no settings: base `/`, address
+`https://jewelrybyjs.com/`, indexable, with a sitemap (`config/site.ts`).
+
+Once a domain is set, GitHub also forwards the project address
+(`jon-slva.github.io/jewelry-portfolio-wp-static/`) to it. That's why the preview scripts were
+retired: anything published there would now open the domain instead.
+
+### HTTPS certificates, and why Cloudflare's proxy is off
+
+The padlock needs a certificate proving the server may speak for `jewelrybyjs.com`. GitHub gets one
+free from Let's Encrypt and renews it automatically. Let's Encrypt first checks that the domain
+really points at GitHub's servers.
+
+Cloudflare can also act as a **proxy** (the orange cloud): DNS answers with Cloudflare's own
+addresses, and Cloudflare passes the traffic on to the real server. That's how the WordPress site
+was set up. With the proxy on, the domain points at Cloudflare, not GitHub, so the check fails and
+no certificate is issued. **DNS only** (the grey cloud) makes Cloudflare simply answer with GitHub's
+addresses. GitHub Pages already serves sites through a worldwide CDN, so nothing is lost.
+
+Cloudflare's own free certificate lives on that proxy, so with DNS only it simply isn't used.
+Keeping the proxy on would add things this site doesn't need: caching on top of GitHub's own, a
+firewall, visitor analytics, and edge redirect rules. It would also stack two HTTPS setups.
+GitHub can't renew its certificate while hidden behind the proxy, and some Cloudflare SSL modes then
+fail or loop forever between `http` and `https`. One certificate, from GitHub, is the simple and
+reliable choice for a static site.
+
+Between the DNS change and GitHub's certificate being ready, `https://` gets a certificate warning:
+GitHub doesn't have a certificate for the domain yet. That's also why it matters that the old site
+didn't send an **HSTS** header ("only ever use HTTPS for this site"). Browsers that had seen one
+would refuse to load the site at all during that gap, instead of showing a warning.
+
+### DNS caching and the switch-over
+
+Internet providers and devices cache DNS answers for as long as each record's **TTL** ("time to
+live") allows. So the change isn't instant everywhere: for a while some visitors still get WordPress
+and others the new site. Both work, which is why WordPress stays up until the README's "After the
+switch" checklist is done.
+
+### Domain verification
+
+If the custom domain were ever removed from the repo while DNS still points at GitHub, anyone could
+add jewelrybyjs.com to their own GitHub Pages site and it would show their content. This is called a
+domain takeover. Verifying the domain for your GitHub account, with one `TXT` record, reserves it so
+only your repos can use it.

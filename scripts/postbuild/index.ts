@@ -6,7 +6,7 @@ import { contentPaths, FIXED_PAGES, readItemSummaries } from '../../config/conte
 import { indexable, siteUrl } from '../../config/site.ts';
 import type { Redirect } from '../../src/content/schema.ts';
 import { CONTENT_DIR, ROOT_DIR } from '../lib/content-files.ts';
-import { redirectHtml, robotsTxt, sitemapXml } from './files.ts';
+import { cnameFile, redirectHtml, robotsTxt, sitemapXml } from './files.ts';
 
 // Runs automatically after `npm run build`. Turns build/client/ into exactly
 // what gets published on GitHub Pages:
@@ -18,6 +18,7 @@ import { redirectHtml, robotsTxt, sitemapXml } from './files.ts';
 //   404.html, which GitHub Pages serves for any unknown URL.
 // - .nojekyll stops GitHub Pages from running Jekyll, which would hide the
 //   "_.data" files the pages load their data from.
+// - CNAME (final site only) keeps the custom domain set on every deploy.
 // - sitemap.xml (final site only), robots.txt, and redirect pages for old
 //   item URLs (src/content/redirects.json).
 
@@ -36,6 +37,10 @@ if (basePath !== '/' && existsSync(baseDir)) {
   await rename(path.join(OUT, '__spa-fallback.html'), path.join(OUT, '404.html'));
 }
 await writeFile(path.join(OUT, '.nojekyll'), '');
+
+// ---- Custom domain ----
+const cname = cnameFile(siteUrl);
+if (cname) await writeFile(path.join(OUT, 'CNAME'), cname);
 
 // ---- Search engines ----
 const pages = [...FIXED_PAGES, ...contentPaths(readItemSummaries(CONTENT_DIR))];
@@ -60,5 +65,6 @@ for (const { from, to } of redirects) {
 console.log(
   `Post-build: ${pages.length} pages for ${siteUrl}` +
     `${indexable ? ', sitemap.xml' : ' (preview: not indexed)'}, robots.txt, 404.html, ` +
+    `${cname ? `CNAME (${cname.trim()}), ` : ''}` +
     `${redirects.length} redirect${redirects.length === 1 ? '' : 's'}.`,
 );

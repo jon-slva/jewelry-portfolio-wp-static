@@ -241,15 +241,20 @@ Not covered by unit tests: visual components, snapshots, and end-to-end browser 
 
 ## Phase 3 — Launch (`feature/launch`)
 
-- [ ] Side-by-side check against `docs/reference/` and the live site (content, order, filters, layouts)
+- [ ] Side-by-side check against `docs/reference/` and the live site (content, order, filters, layouts). Do it before the DNS switch, while WordPress is still reachable.
 - [x] Redirect pages for old slugs of real items (from `_wp_old_slug`): done in 1e
-- [ ] Remove `legacy/wp-export/` and the old `package.json` scripts
-- [ ] Build with base `/`, add `CNAME` (`jewelrybyjs.com`)
-- [ ] README: DNS steps (A/AAAA records + `www` CNAME), the GitHub Pages custom domain setting and HTTPS
-- [ ] Checklist for after the DNS switch: verify the site and HTTPS, submit the sitemap, then shut down WordPress
+- [x] The old Simply Static `package.json` scripts: already replaced in 1a
+- [x] `npm run deploy` publishes the live build (base `/`, indexable, sitemap). Post-build writes `CNAME` (`jewelrybyjs.com`), so deploys keep the custom domain. The github.io preview scripts are retired, because the custom domain forwards that address.
+- [x] README: DNS steps for Cloudflare (A/AAAA records + `www` CNAME, "DNS only", MX left alone), the GitHub Pages custom domain setting, HTTPS and domain verification
+- [x] README checklist for after the DNS switch: verify the site, HTTPS and email, submit the sitemap, then shut down WordPress
 - [ ] ✅ Check-in → push for review
+- [ ] You: deploy the live build, then switch DNS in Cloudflare and work through the README checklist
+
+### After launch
+
+- [ ] Remove `legacy/wp-export/`. It moved here from launch because the importer still reads it, so remove it once a re-import won't be needed.
 
 ## Later / nice-to-have
 
 - [ ] TODO: per-item tile size beyond `featured` (e.g. wide/tall tiles), if wanted
-- [ ] TODO: decide whether to download any of the 26 unused old attachments before WordPress goes away
+- [ ] TODO: decide whether to download any of the 26 unused old attachments before WordPress goes away (before the DNS switch)

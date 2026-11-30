@@ -2,7 +2,8 @@
 
 Portfolio site for Jonathan Silva – CAD/CAM director, designer and 3D sculptor.
 
-A fully static React site (no database, no server) hosted on GitHub Pages. Content lives in plain
+A fully static React site (no database, no server) hosted on GitHub Pages at
+[jewelrybyjs.com](https://jewelrybyjs.com). Content lives in plain
 files under `src/content/`. A local admin for editing it is planned (see [docs/PLAN.md](docs/PLAN.md)).
 
 > 🚧 Work in progress – the site is being rebuilt from the old WordPress version. Progress is tracked
@@ -32,8 +33,8 @@ versions of the images (see [Images](#images)). The very first time that takes a
 | ---------------------- | ------------------------------------------------------------------------------ |
 | `npm run dev`          | Run the site locally with live reload                                          |
 | `npm run build`        | Check the content, then build the static site into `build/client/`             |
-| `npm run preview`      | Serve the last build locally, the way GitHub Pages will                        |
-| `npm run deploy`       | Build the preview and publish it to GitHub Pages (see [Deploying](#deploying)) |
+| `npm run preview`      | Serve the last build at http://localhost:4173, the way GitHub Pages will       |
+| `npm run deploy`       | Build the site and publish it to jewelrybyjs.com (see [Deploying](#deploying)) |
 | `npm run images`       | Build web-sized copies of the content images (runs before dev and build)       |
 | `npm run gif-to-video` | Turn an animated GIF into a much smaller looping video (see [Images](#images)) |
 | `npm run validate`     | Check the content files for mistakes (see [Content](#content))                 |
@@ -45,9 +46,17 @@ versions of the images (see [Images](#images)). The very first time that takes a
 
 ## Deploying
 
-The site is published with GitHub Pages from the `gh-pages` branch, which `npm run deploy` writes.
-Until launch, it goes to the **preview address**,
-https://jon-slva.github.io/jewelry-portfolio-wp-static/, while jewelrybyjs.com stays on WordPress.
+The site is hosted by GitHub Pages at **https://jewelrybyjs.com**. GitHub publishes whatever is on
+the `gh-pages` branch, which `npm run deploy` writes.
+
+To check a build locally first, exactly as it will be published:
+
+```bash
+npm run build
+npm run preview   # http://localhost:4173/
+```
+
+Then publish it:
 
 ```bash
 npm run deploy
@@ -57,24 +66,83 @@ That runs, and stops at the first problem:
 
 1. the unit tests
 2. the content check (`npm run validate`) and the image build
-3. the site build, for the preview address
+3. the site build
 4. a final step that arranges the files for GitHub Pages (`scripts/postbuild/`): the 404 page,
-   `robots.txt`, old-URL redirects
+   `robots.txt`, `sitemap.xml`, the `CNAME` file, old-URL redirects
 5. publishing `build/client/` to the `gh-pages` branch
 
-GitHub Pages updates the site a minute or two later. Preview builds tell search engines not to
-index them, so they don't compete with the real site.
+The site updates a minute or two later.
 
-To check a build locally first, exactly as it will be published:
+- **The `CNAME` file** holds the custom domain. GitHub keeps the domain setting in that file on the
+  `gh-pages` branch, and each deploy replaces the branch, so every build writes it. Without it, a
+  deploy would switch the domain off.
+- **If publishing stops with `HTTP 408`** (a timeout while uploading), run it again with git set to
+  HTTP/1.1 for that one run:
 
-```bash
-npm run build:preview
-npm run preview:gh   # http://localhost:4173/jewelry-portfolio-wp-static/
-```
+  ```bash
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1 npm run deploy
+  ```
 
-`npm run build` followed by `npm run preview` does the same for the final address
-(https://jewelrybyjs.com/, indexable, with a sitemap). Switching the domain over is a separate
-launch step (see [docs/PLAN.md](docs/PLAN.md), phase 3).
+### Going live: pointing jewelrybyjs.com at GitHub (one time)
+
+The domain's DNS is managed at Cloudflare. Its mail (`MX`) records point to GoDaddy email and must
+stay as they are: only the website records change.
+
+1. **Custom domain in GitHub**: repo Settings → Pages → Custom domain is `jewelrybyjs.com` (done).
+   From then on, the github.io address forwards to the domain.
+2. **Deploy** with `npm run deploy`. Nobody sees it yet: the domain still points at WordPress.
+3. **Before changing DNS**:
+   - save a copy of the current records (Cloudflare → DNS → Records → Import and Export → Export,
+     or a screenshot)
+   - download anything you still want from WordPress. Once the domain moves, its admin is hard to
+     reach.
+4. **In Cloudflare → DNS → Records**, for the website only:
+   - delete the existing `A` and `AAAA` records for `jewelrybyjs.com` (Name shows the domain or
+     `@`) and the `www` record
+   - add these, all set to **DNS only** (grey cloud):
+
+     | Type  | Name  | Content               |
+     | ----- | ----- | --------------------- |
+     | A     | `@`   | `185.199.108.153`     |
+     | A     | `@`   | `185.199.109.153`     |
+     | A     | `@`   | `185.199.110.153`     |
+     | A     | `@`   | `185.199.111.153`     |
+     | AAAA  | `@`   | `2606:50c0:8000::153` |
+     | AAAA  | `@`   | `2606:50c0:8001::153` |
+     | AAAA  | `@`   | `2606:50c0:8002::153` |
+     | AAAA  | `@`   | `2606:50c0:8003::153` |
+     | CNAME | `www` | `jon-slva.github.io`  |
+
+   - leave every other record alone, especially `MX` and anything mail-related (`mail`, `email`,
+     `autodiscover`, `TXT` records)
+
+   "DNS only" matters: with Cloudflare's proxy on (orange cloud), the domain points at Cloudflare
+   instead of GitHub, so GitHub can't confirm the domain or get its HTTPS certificate. Cloudflare's
+   free certificate only works through that proxy, so it stops being used. GitHub provides the
+   site's certificate instead (free, renewed automatically). Cloudflare's SSL/TLS settings don't
+   need changing.
+
+5. **Wait for GitHub**: repo Settings → Pages shows "DNS check successful" (usually minutes,
+   sometimes a few hours), then gets an HTTPS certificate (up to about an hour). Then tick
+   **Enforce HTTPS**. Until the certificate is ready, `https://jewelrybyjs.com` shows a browser
+   certificate warning (`http://` works), so make the switch at a quiet time.
+6. **Recommended: verify the domain** for your GitHub account (your profile Settings → Pages → Add a
+   domain). It asks for one `TXT` record in Cloudflare, and stops anyone else from using
+   jewelrybyjs.com on their own GitHub Pages site.
+
+Some visitors may still see WordPress for a while after the change, until their DNS cache expires.
+
+### After the switch
+
+- [ ] https://jewelrybyjs.com and https://www.jewelrybyjs.com open the new site, with the padlock
+- [ ] `http://` addresses forward to `https://` (Enforce HTTPS is ticked)
+- [ ] Click through: home, filters, a few items, resume, contact (send yourself a test message), an
+      unknown address (404 page), an old item address (forwards to the new one)
+- [ ] Email to your @jewelrybyjs.com address still arrives
+- [ ] [Google Search Console](https://search.google.com/search-console): add the domain, then
+      submit `https://jewelrybyjs.com/sitemap.xml`
+- [ ] Share a page link (e.g. in a LinkedIn draft) and check the preview card
+- [ ] Only then: shut down the WordPress hosting
 
 <!-- TODO(phase 2): admin instructions. -->
 
@@ -95,7 +163,7 @@ scripts/
   gif-to-video/      GIF → MP4 conversion (npm run gif-to-video)
 config/              build settings shared by Vite and React Router
 docs/                plan, migration report, concepts, reference screenshots of the old site
-legacy/wp-export/    old WordPress static export, used for the content import (removed at launch)
+legacy/wp-export/    old WordPress static export, used for the content import (removed after launch)
 ```
 
 For how the less obvious pieces work (pre-rendering, hydration, generated route types, the base

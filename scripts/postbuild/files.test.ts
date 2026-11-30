@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redirectHtml, robotsTxt, sitemapXml } from './files.ts';
+import { cnameFile, redirectHtml, robotsTxt, sitemapXml } from './files.ts';
 
 describe('sitemapXml', () => {
   it('lists each page as an absolute URL', () => {
@@ -19,6 +19,19 @@ describe('robotsTxt', () => {
 
   it('keeps search engines out of previews', () => {
     expect(robotsTxt('https://example.com/', false)).toContain('Disallow: /');
+  });
+});
+
+describe('cnameFile', () => {
+  it('names the custom domain for a build at its root', () => {
+    expect(cnameFile('https://jewelrybyjs.com/')).toBe('jewelrybyjs.com\n');
+  });
+
+  it('is left out for github.io, sub-folder and local builds', () => {
+    expect(cnameFile('https://jon-slva.github.io/jewelry-portfolio-wp-static/')).toBeNull();
+    expect(cnameFile('https://jon-slva.github.io/')).toBeNull();
+    expect(cnameFile('https://example.com/portfolio/')).toBeNull();
+    expect(cnameFile('http://localhost:4173/')).toBeNull();
   });
 });
 

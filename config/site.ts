@@ -4,8 +4,11 @@ import { basePath } from './basePath.ts';
 // the site: canonical URLs, share previews (Open Graph), the sitemap.
 //
 //   final site (default):  https://jewelrybyjs.com/
-//   GitHub Pages preview:  SITE_ORIGIN=https://jon-slva.github.io BASE_PATH=/jewelry-portfolio-wp-static/
-//                          -> https://jon-slva.github.io/jewelry-portfolio-wp-static/
+//   a copy elsewhere:      SITE_ORIGIN=https://jon-slva.github.io BASE_PATH=/jewelry-portfolio-wp-static/
+//                          -> https://jon-slva.github.io/jewelry-portfolio-wp-static/ (not indexed)
+//
+// While the repo has a custom domain set, GitHub forwards its github.io
+// address to that domain, so a copy can no longer be published there.
 
 export const DEFAULT_ORIGIN = 'https://jewelrybyjs.com';
 
