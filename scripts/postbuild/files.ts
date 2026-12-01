@@ -21,6 +21,22 @@ export function robotsTxt(siteUrl: string, indexable: boolean): string {
 }
 
 /**
+ * CNAME: the custom domain GitHub Pages serves the site on. GitHub keeps that
+ * setting as this file in the published branch, and every deploy replaces the
+ * branch, so each live build must include it or publishing would switch the
+ * domain off. Only a build for the root of a custom domain gets one (not a
+ * github.io address, a sub-folder, or localhost).
+ *
+ * @returns the file's text, or null when this build shouldn't have one
+ */
+export function cnameFile(siteUrl: string): string | null {
+  const { hostname, pathname } = new URL(siteUrl);
+  const local = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (pathname !== '/' || local || hostname.endsWith('.github.io')) return null;
+  return `${hostname}\n`;
+}
+
+/**
  * A page that forwards an old address to the new one. A static host can't
  * send real (301) redirects, so this does it in the browser: instantly with
  * a meta refresh, with a link as a fallback. The canonical tag tells search
