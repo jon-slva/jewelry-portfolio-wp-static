@@ -138,11 +138,30 @@ Some visitors may still see WordPress for a while after the change, until their 
 - [ ] `http://` addresses forward to `https://` (Enforce HTTPS is ticked)
 - [ ] Click through: home, filters, a few items, resume, contact (send yourself a test message), an
       unknown address (404 page), an old item address (forwards to the new one)
-- [ ] Email to your @jewelrybyjs.com address still arrives
+- [ ] Email to your @jewelrybyjs.com address still arrives, if you keep email at this domain
 - [ ] [Google Search Console](https://search.google.com/search-console): add the domain, then
       submit `https://jewelrybyjs.com/sitemap.xml`
 - [ ] Share a page link (e.g. in a LinkedIn draft) and check the preview card
-- [ ] Only then: shut down the WordPress hosting
+
+### Shutting down WordPress
+
+The new site doesn't use anything from WordPress, but the WordPress hosting still holds things that
+aren't in this repo: the database, attachments the site never used, and possibly larger originals of
+the images. Deleting it can't be undone, so:
+
+- [ ] **Back it up first.** The WordPress admin can't be reached through jewelrybyjs.com anymore
+      (the domain now goes to GitHub), so use GoDaddy's hosting dashboard instead: its backup tool
+      or cPanel. Download a full backup (files and database), or at least `wp-content/uploads`.
+- [ ] **Cancel only the hosting, never the domain.** jewelrybyjs.com is registered at GoDaddy and
+      renews on 1 February each year. Keep auto-renew on there, or move the domain to Cloudflare
+      Registrar. If it lapses, the site goes offline. The DNS stays at Cloudflare either way.
+- [ ] **Check email first.** If you keep @jewelrybyjs.com email, make sure it isn't part of the
+      hosting plan you're cancelling. If you don't, delete the `MX` and `email` records in
+      Cloudflare, and consider adding the "this domain sends no email" records (`TXT @` →
+      `v=spf1 -all`, `TXT _dmarc` → `v=DMARC1; p=reject;`) so nobody can send mail pretending to be
+      it.
+- [ ] **Optionally wait** until the hosting's billing period ends. While it exists, going back only
+      means pointing the DNS at it again.
 
 <!-- TODO(phase 2): admin instructions. -->
 
